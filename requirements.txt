@@ -1,0 +1,10 @@
+streamlit
+pypdf
+tiktoken       # token counting for chunk sizes
+chromadb       # vector database
+requests       # talks to Ollama for embeddings
+numpy
+
+# for running the tests (pytest -q)
+pytest
+reportlab

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment
+venv/
+.venv/
+
+# Secrets
+.env
+
+# Uploaded manuals are large and copyrighted - keep them out of Git
+data/manuals/*
+!data/manuals/.gitkeep
+*_pages.json
+
+# Vector database (rebuilt from the manual, no need to commit)
+data/chroma/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
