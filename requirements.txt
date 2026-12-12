@@ -1,10 +1,11 @@
-streamlit
-pypdf
-tiktoken       # token counting for chunk sizes
-chromadb       # vector database
-requests       # talks to Ollama for embeddings
+# App (also what Streamlit Cloud installs)
+streamlit>=1.50
+pypdf>=5.0
+tiktoken>=0.7          # token counting for chunk sizes
+chromadb>=1.0,<2       # vector database
+openai>=1.40           # client for Ollama / Groq / any OpenAI-compatible LLM
+requests>=2.31         # talks to Ollama for embeddings
+fastembed>=0.5         # runs the nomic embedding model without Ollama (used when deployed)
 numpy
-
-# for running the tests (pytest -q)
-pytest
-reportlab
+python-dotenv
+pysqlite3-binary; sys_platform == "linux"   # newer SQLite for ChromaDB on Streamlit Cloud

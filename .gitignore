@@ -7,8 +7,9 @@ __pycache__/
 venv/
 .venv/
 
-# Secrets
+# Secrets - never commit API keys
 .env
+.streamlit/secrets.toml
 
 # Uploaded manuals are large and copyrighted - keep them out of Git
 data/manuals/*
@@ -22,3 +23,6 @@ data/chroma/
 .vscode/
 .idea/
 .DS_Store
+
+# Your own evaluation questions can stay local if you like
+# eval/questions.json
