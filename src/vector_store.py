@@ -13,19 +13,31 @@ PDF, so uploading the same manual again reuses the saved index.
 from __future__ import annotations
 
 import hashlib
+import sqlite3
+import sys
 
-import chromadb
+# Streamlit Cloud ships an SQLite older than ChromaDB needs (3.35+). If so, swap in the
+# newer copy from the pysqlite3-binary package. Does nothing on machines with a new SQLite.
+if tuple(map(int, sqlite3.sqlite_version.split("."))) < (3, 35, 0):
+    try:
+        __import__("pysqlite3")
+        sys.modules["sqlite3"] = sys.modules.pop("pysqlite3")
+    except ImportError:
+        pass
 
-from src.chunker import Chunk
-from src.embeddings import embed_documents, embed_query
+import chromadb  # noqa: E402  (must come after the SQLite swap)
+
+from src.chunker import Chunk  # noqa: E402
+from src.embeddings import embed_documents, embed_query, model_slug  # noqa: E402
 
 DEFAULT_DB_PATH = "data/chroma"
 ADD_BATCH = 64
 
 
-def collection_name(file_bytes: bytes, chunk_size: int, overlap: int) -> str:
+def collection_name(file_bytes: bytes, chunk_size: int, overlap: int, model: str | None = None) -> str:
+    """One collection per manual + chunk settings + embedding model (vectors from different models can't mix)."""
     digest = hashlib.sha256(file_bytes).hexdigest()[:16]
-    return f"manual-{digest}-c{chunk_size}-o{overlap}"
+    return f"manual-{digest}-c{chunk_size}-o{overlap}-{model or model_slug()}".rstrip("-_.")
 
 
 class ManualIndex:
@@ -66,6 +78,7 @@ class ManualIndex:
                         "page_start": c.page_start,
                         "page_end": c.page_end,
                         "pages": c.pages_display,  # printed labels, e.g. "4-12–4-13"
+                        "section": c.section_display,
                         "token_count": c.token_count,
                     }
                     for c in batch
@@ -84,6 +97,9 @@ class ManualIndex:
             include=["documents", "metadatas", "distances"],
         )
         return [
-            {"text": doc, "score": round(1 - dist, 3), **meta}  # cosine similarity = 1 - distance
-            for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0])
+            # cosine similarity = 1 - cosine distance
+            {"chunk_id": cid, "text": doc, "score": round(1 - dist, 3), "distance": round(dist, 4), **meta}
+            for cid, doc, meta, dist in zip(
+                res["ids"][0], res["documents"][0], res["metadatas"][0], res["distances"][0]
+            )
         ]

@@ -58,11 +58,17 @@ class Chunk:
     page_start: int                 # first PDF page this chunk covers
     page_end: int                   # last PDF page this chunk covers
     page_labels: list[str] = field(default_factory=list)  # printed labels, e.g. ["4-12", "4-13"]
+    sections: list[str] = field(default_factory=list)     # manual sections this chunk covers
 
     @property
     def pages_display(self) -> str:
         labels = list(dict.fromkeys(self.page_labels))  # unique, in order
         return labels[0] if len(labels) == 1 else f"{labels[0]}–{labels[-1]}"
+
+    @property
+    def section_display(self) -> str:
+        names = [s for s in dict.fromkeys(self.sections) if s]
+        return "; ".join(names[:2]) + ("; ..." if len(names) > 2 else "")
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -74,6 +80,7 @@ class _Unit:
     tokens: int
     page_number: int
     page_label: str
+    section: str
 
 
 # ---------------- Splitting ----------------
@@ -101,7 +108,7 @@ def _page_units(page: ManualPage, chunk_size: int) -> list[_Unit]:
             continue
         for piece in _split_long(part, chunk_size) if count_tokens(part) > chunk_size else [part]:
             # +1 for the newline that joins units inside a chunk
-            units.append(_Unit(piece, count_tokens(piece) + 1, page.page_number, page.page_label))
+            units.append(_Unit(piece, count_tokens(piece) + 1, page.page_number, page.page_label, page.section))
     return units
 
 
@@ -133,6 +140,7 @@ def chunk_pages(pages: list[ManualPage], chunk_size: int = 600, overlap: int = 1
                 page_start=current[0].page_number,
                 page_end=current[-1].page_number,
                 page_labels=[u.page_label for u in current],
+                sections=[u.section for u in current],
             )
         )
 

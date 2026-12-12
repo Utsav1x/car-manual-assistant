@@ -79,3 +79,16 @@ def test_collection_name_depends_on_file_and_settings():
     assert a != collection_name(b"pdf-2", 600, 100)
     assert a != collection_name(b"pdf-1", 800, 100)
     assert a == collection_name(b"pdf-1", 600, 100)
+
+
+def test_search_returns_chunk_id_section_and_distance(index):
+    c = Chunk("m.pdf::chunk-0007", "m.pdf", "Jump start with red lead first.", 6, 50, 51, ["7-1", "7-2"], ["Battery › Jump starting"])
+    index.build("test-col", [c])
+    h = index.search("test-col", "jump start", k=1)[0]
+    assert h["chunk_id"] == "m.pdf::chunk-0007"
+    assert h["section"] == "Battery › Jump starting" and h["pages"] == "7-1–7-2"
+    assert abs(h["score"] + h["distance"] - 1) < 1e-3
+
+
+def test_different_embedding_models_get_different_collections():
+    assert collection_name(b"pdf", 600, 100, model="ollama-nomic") != collection_name(b"pdf", 600, 100, model="fastembed-nomic")
